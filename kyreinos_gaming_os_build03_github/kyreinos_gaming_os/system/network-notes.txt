@@ -1,0 +1,8 @@
+KYREINOS Connect network notes
+
+Pi Ethernet -> mini router LAN
+Laptop -> mini router Wi-Fi
+Both devices must be on the same local subnet.
+Router DHCP should be enabled unless you deliberately configure static addresses.
+Open http://<Pi-IP-address>:8080/ on the laptop.
+The mirror is local-only and unauthenticated in Build 02. Do not expose it to the internet.
