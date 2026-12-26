@@ -1,53 +1,52 @@
 #!/usr/bin/env python3
-"""KEYRINOS X - lightweight launcher and Block Dodger game."""
+"""KEYRINOS X - NEON CATCH, a lightweight multi-control arcade game."""
 import glob
 import random
-import time
-
 import pygame
 
 WIDTH, HEIGHT = 480, 320
 FPS = 30
-BG = (7, 12, 25)
-CYAN = (40, 225, 255)
+BG = (5, 10, 25)
+CYAN = (45, 225, 255)
 WHITE = (235, 245, 255)
-RED = (255, 75, 105)
-GREEN = (75, 245, 165)
+BLUE = (65, 160, 255)
+RED = (255, 70, 100)
+GREEN = (80, 245, 170)
+YELLOW = (255, 220, 95)
 
 
-def text(screen, msg, size, x, y, color=WHITE, center=True):
+def draw_text(screen, message, size, x, y, color=WHITE, center=True):
     font = pygame.font.Font(None, size)
-    image = font.render(msg, True, color)
-    rect = image.get_rect()
+    surface = font.render(message, True, color)
+    rect = surface.get_rect()
     if center:
         rect.center = (x, y)
     else:
         rect.topleft = (x, y)
-    screen.blit(image, rect)
+    screen.blit(surface, rect)
 
 
 class Controller:
-    """Optional ESP32 controller sending x,y,joy,a,b,start,select CSV."""
+    """Reads ESP32 CSV: x,y,joy,a,b,start,select."""
     def __init__(self):
         self.port = None
         self.values = [2048, 2048, 0, 0, 0, 0, 0]
         self.previous = list(self.values)
-        self.last_nav = 0
         self.connect()
 
     def connect(self):
         try:
             import serial
-            for device in sorted(glob.glob("/dev/ttyUSB*") +
-                                 glob.glob("/dev/ttyACM*")):
+            devices = sorted(glob.glob("/dev/ttyUSB*") + glob.glob("/dev/ttyACM*"))
+            for device in devices:
                 try:
                     self.port = serial.Serial(device, 115200, timeout=0)
                     self.device = device
-                    return
+                    break
                 except (OSError, serial.SerialException):
-                    continue
+                    self.port = None
         except ImportError:
-            pass
+            self.port = None
 
     def update(self):
         self.previous = list(self.values)
@@ -55,170 +54,163 @@ class Controller:
             self.connect()
         if self.port is not None:
             try:
-                # Drain buffered lines so the game uses the newest input.
                 while self.port.in_waiting:
                     line = self.port.readline().decode("utf-8", "ignore").strip()
-                    values = [int(v) for v in line.split(",")]
-                    if len(values) == 7:
-                        self.values = values
+                    parts = [int(value) for value in line.split(",")]
+                    if len(parts) == 7:
+                        self.values = parts
             except (OSError, ValueError):
                 try:
                     self.port.close()
                 except Exception:
                     pass
                 self.port = None
-        return self.values
 
     def pressed(self, index):
         return bool(self.values[index]) and not bool(self.previous[index])
 
-    def navigation(self):
-        y = self.values[1]
-        direction = -1 if y < 1200 else (1 if y > 2800 else 0)
-        if direction and direction != self.last_nav:
-            self.last_nav = direction
-            return direction
-        if not direction:
-            self.last_nav = 0
-        return 0
+    def direction(self):
+        x = self.values[0]
+        direction = -1 if x < 1400 else (1 if x > 2700 else 0)
+        if self.values[3]:
+            direction = -1
+        if self.values[4]:
+            direction = 1
+        return direction
 
 
-def block_dodger(screen, clock, controller):
-    player = pygame.Rect(WIDTH // 2 - 13, HEIGHT - 55, 26, 26)
-    blocks = []
-    score = 0
-    spawn = 0
-    paused = False
-    while True:
-        clock.tick(FPS)
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                return "quit"
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE:
-                    return "menu"
-                if event.key == pygame.K_p:
-                    paused = not paused
-
-        controller.update()
-        if controller.pressed(5) or controller.pressed(2):
-            paused = not paused
-        if controller.pressed(4):
-            return "menu"
-
-        keys = pygame.key.get_pressed()
-        if not paused:
-            dx = 0
-            if keys[pygame.K_LEFT] or keys[pygame.K_a]:
-                dx -= 5
-            if keys[pygame.K_RIGHT] or keys[pygame.K_d]:
-                dx += 5
-            x_value = controller.values[0]
-            if x_value < 1400:
-                dx = -5
-            elif x_value > 2700:
-                dx = 5
-            player.x = max(8, min(WIDTH - player.width - 8, player.x + dx))
-            spawn += 1
-            if spawn >= max(12, 30 - score // 5):
-                blocks.append(pygame.Rect(random.randint(8, WIDTH - 30), -24, 22, 22))
-                spawn = 0
-            for block in blocks:
-                block.y += 4 + score // 12
-            blocks = [b for b in blocks if b.y < HEIGHT]
-            score += 1
-            if any(player.colliderect(b) for b in blocks):
-                return game_over(screen, clock, score // 5, controller)
-
-        screen.fill(BG)
-        text(screen, "KEYRINOS X  /  BLOCK DODGER", 22, WIDTH // 2, 22, CYAN)
-        text(screen, "SCORE  {}".format(score // 5), 20, 55, 54, WHITE)
-        pygame.draw.rect(screen, GREEN, player, border_radius=5)
-        for block in blocks:
-            pygame.draw.rect(screen, RED, block, border_radius=4)
-        if paused:
-            text(screen, "PAUSED", 42, WIDTH // 2, HEIGHT // 2, CYAN)
-        pygame.display.flip()
-
-
-def game_over(screen, clock, score, controller):
-    while True:
-        clock.tick(FPS)
-        controller.update()
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                return "quit"
-            if event.type == pygame.KEYDOWN:
-                if event.key in (pygame.K_RETURN, pygame.K_SPACE):
-                    return "restart"
-                if event.key == pygame.K_ESCAPE:
-                    return "menu"
-        if controller.pressed(3) or controller.pressed(5):
-            return "restart"
-        if controller.pressed(4) or controller.pressed(2):
-            return "menu"
-        screen.fill(BG)
-        text(screen, "SYSTEM ALERT", 24, WIDTH // 2, 75, RED)
-        text(screen, "GAME OVER", 48, WIDTH // 2, 130, WHITE)
-        text(screen, "FINAL SCORE: {}".format(score), 25, WIDTH // 2, 185, CYAN)
-        text(screen, "A/START: RETRY   B/JOYSTICK: MENU", 18, WIDTH // 2, 255)
-        pygame.display.flip()
+def reset_game():
+    return {
+        "paddle": pygame.Rect(WIDTH // 2 - 38, HEIGHT - 34, 76, 12),
+        "items": [],
+        "score": 0,
+        "lives": 3,
+        "spawn": 0,
+        "paused": False,
+        "over": False,
+    }
 
 
 def main():
     pygame.init()
-    pygame.display.set_caption("KEYRINOS X")
+    pygame.display.set_caption("KEYRINOS X - NEON CATCH")
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
     clock = pygame.time.Clock()
     controller = Controller()
-    selected = 0
-    options = ["BLOCK DODGER", "QUIT"]
-    while True:
+    game = reset_game()
+    running = True
+
+    while running:
         clock.tick(FPS)
         controller.update()
+        mouse_moved = False
+
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                pygame.quit()
-                return
-            if event.type == pygame.KEYDOWN:
-                if event.key in (pygame.K_UP, pygame.K_w):
-                    selected = (selected - 1) % len(options)
-                elif event.key in (pygame.K_DOWN, pygame.K_s):
-                    selected = (selected + 1) % len(options)
-                elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
-                    if selected == 1:
-                        pygame.quit()
-                        return
-                    result = "restart"
-                    while result == "restart":
-                        result = block_dodger(screen, clock, controller)
-                    if result == "quit":
-                        pygame.quit()
-                        return
+                running = False
+            elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    running = False
+                elif event.key in (pygame.K_SPACE, pygame.K_p):
+                    if not game["over"]:
+                        game["paused"] = not game["paused"]
+                elif event.key == pygame.K_r:
+                    game = reset_game()
+            elif event.type == pygame.MOUSEMOTION:
+                game["paddle"].centerx = event.pos[0]
+                mouse_moved = True
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if game["over"]:
+                    game = reset_game()
+                else:
+                    game["paddle"].centerx = event.pos[0]
 
-        navigation = controller.navigation()
-        if navigation:
-            selected = (selected + navigation) % len(options)
-        if controller.pressed(3) or controller.pressed(5) or controller.pressed(2):
-            if selected == 1:
-                pygame.quit()
-                return
-            result = "restart"
-            while result == "restart":
-                result = block_dodger(screen, clock, controller)
-            if result == "quit":
-                pygame.quit()
-                return
+        if controller.pressed(5) or controller.pressed(2):
+            if not game["over"]:
+                game["paused"] = not game["paused"]
+        if controller.pressed(6):
+            game = reset_game()
+
+        keys = pygame.key.get_pressed()
+        if not game["paused"] and not game["over"]:
+            move = 0
+            if keys[pygame.K_LEFT] or keys[pygame.K_a]:
+                move -= 1
+            if keys[pygame.K_RIGHT] or keys[pygame.K_d]:
+                move += 1
+            stick_move = controller.direction()
+            if stick_move:
+                move = stick_move
+            if move:
+                game["paddle"].x += move * 6
+            game["paddle"].x = max(5, min(WIDTH - game["paddle"].width - 5,
+                                         game["paddle"].x))
+
+            game["spawn"] += 1
+            spawn_rate = max(13, 29 - game["score"] // 40)
+            if game["spawn"] >= spawn_rate:
+                kind = "orb" if random.random() < 0.72 else "hazard"
+                size = 15 if kind == "orb" else 19
+                item = pygame.Rect(random.randint(8, WIDTH - size - 8),
+                                   -size, size, size)
+                game["items"].append([item, kind])
+                game["spawn"] = 0
+
+            speed = 3 + min(4, game["score"] // 50)
+            remaining = []
+            for item, kind in game["items"]:
+                item.y += speed + (1 if kind == "hazard" else 0)
+                if item.colliderect(game["paddle"]):
+                    if kind == "orb":
+                        game["score"] += 10
+                    else:
+                        game["lives"] -= 1
+                    continue
+                if item.top > HEIGHT:
+                    if kind == "hazard":
+                        game["score"] += 1
+                    continue
+                remaining.append([item, kind])
+            game["items"] = remaining
+            if game["lives"] <= 0:
+                game["over"] = True
 
         screen.fill(BG)
-        pygame.draw.rect(screen, (12, 25, 45), (18, 18, WIDTH - 36, HEIGHT - 36), 2, border_radius=12)
-        text(screen, "KEYRINOS X", 52, WIDTH // 2, 82, CYAN)
-        text(screen, "PERSONAL ARCADE SYSTEM", 18, WIDTH // 2, 119, WHITE)
-        for i, option in enumerate(options):
-            color = GREEN if i == selected else WHITE
-            text(screen, ("> " if i == selected else "  ") + option, 28, WIDTH // 2, 190 + i * 42, color)
-        text(screen, "JOYSTICK TO MOVE  A/START TO SELECT", 16, WIDTH // 2, 280, (135, 165, 190))
+        # Subtle arcade grid
+        for x in range(0, WIDTH, 32):
+            pygame.draw.line(screen, (13, 25, 48), (x, 0), (x, HEIGHT), 1)
+        for y in range(0, HEIGHT, 32):
+            pygame.draw.line(screen, (13, 25, 48), (0, y), (WIDTH, y), 1)
+
+        draw_text(screen, "KEYRINOS X  /  NEON CATCH", 22, WIDTH // 2, 20, CYAN)
+        draw_text(screen, "SCORE  " + str(game["score"]), 19, 12, 43, WHITE, False)
+        draw_text(screen, "LIVES  " + str(game["lives"]), 19, WIDTH - 82, 43, YELLOW, False)
+
+        for item, kind in game["items"]:
+            color = BLUE if kind == "orb" else RED
+            pygame.draw.ellipse(screen, color, item)
+            pygame.draw.ellipse(screen, WHITE, item, 1)
+
+        pygame.draw.rect(screen, GREEN, game["paddle"])
+        pygame.draw.rect(screen, CYAN, (game["paddle"].x + 8,
+                         game["paddle"].y + 3, game["paddle"].width - 16, 3))
+
+        if game["paused"]:
+            draw_text(screen, "PAUSED", 48, WIDTH // 2, HEIGHT // 2, CYAN)
+            draw_text(screen, "START / SPACE TO RESUME", 18, WIDTH // 2, 205)
+        elif game["over"]:
+            draw_text(screen, "GAME OVER", 46, WIDTH // 2, 125, RED)
+            draw_text(screen, "FINAL SCORE: " + str(game["score"]), 25,
+                      WIDTH // 2, 170, CYAN)
+            draw_text(screen, "CLICK / R / SELECT TO PLAY AGAIN", 18,
+                      WIDTH // 2, 220, WHITE)
+        else:
+            draw_text(screen, "CATCH BLUE  -  AVOID RED", 16,
+                      WIDTH // 2, HEIGHT - 9, (145, 175, 205))
+
         pygame.display.flip()
+
+    pygame.quit()
 
 
 if __name__ == "__main__":
