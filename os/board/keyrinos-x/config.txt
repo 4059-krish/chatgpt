@@ -1,0 +1,4 @@
+# KEYRINOS X firmware configuration for Raspberry Pi 1 B+
+kernel=zImage
+disable_overscan=1
+gpu_mem_512=96
