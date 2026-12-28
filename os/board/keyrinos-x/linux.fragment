@@ -1,0 +1,16 @@
+# USB keyboard and mouse (standard HID)
+CONFIG_USB_HID=y
+CONFIG_HID_GENERIC=y
+CONFIG_INPUT_EVDEV=y
+
+# Common USB-to-UART bridges used by ESP32 development boards
+CONFIG_USB_SERIAL=y
+CONFIG_USB_SERIAL_CP210X=m
+CONFIG_USB_SERIAL_CH341=m
+CONFIG_USB_SERIAL_FTDI_SIO=m
+CONFIG_USB_SERIAL_PL2303=m
+
+# Wireless networking framework; the adapter-specific driver/firmware
+# will be selected once the exact USB Wi-Fi chipset is identified.
+CONFIG_CFG80211=m
+CONFIG_MAC80211=m
