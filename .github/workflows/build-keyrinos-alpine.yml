@@ -37,7 +37,8 @@ jobs:
 
       - name: Verify and checksum image
         run: |
-          # The Alpine builder already creates a gzip-compressed full SD image.
+          # Docker creates the image as root; return ownership to the runner.
+          sudo chown -R "$(id -u):$(id -g)" output
           test -s output/sdcard.img.gz
           gzip -t output/sdcard.img.gz
           sha256sum output/sdcard.img.gz > output/sdcard.img.gz.sha256
