@@ -1,0 +1,32 @@
+name: KEYRINOS X desktop checks
+
+on:
+  push:
+    branches:
+      - keyrinos-pios-desktop
+  pull_request:
+    branches:
+      - keyrinos-pios-desktop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pygame
+        run: python -m pip install pygame
+      - name: Compile desktop
+        run: python -m py_compile keyrinos_desktop.py
+      - name: Smoke-test windowed desktop startup
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: |
+          timeout 3s python keyrinos_desktop.py --windowed || test "$?" -eq 124
