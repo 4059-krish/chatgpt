@@ -1,48 +1,43 @@
 # KEYRINOS X
 
-A lightweight gaming desktop for Raspberry Pi OS, designed for Raspberry Pi 1 Model B+ (ARMv6).
+A custom, lightweight gaming desktop interface running on Raspberry Pi OS, designed for the Raspberry Pi 1 Model B+ (ARMv6).
 
-## What is included
+## Interface
 
-- KEYRINOS X desktop home screen and game launcher
-- Snake, Pong and Star Dodge mini-games
-- Keyboard, mouse and ESP32 controller input
-- Controller status page
-- Automatic start after signing in to the Raspberry Pi OS desktop
-- Designed for a small display and low-resource Raspberry Pi hardware
+- KEYRINOS X fullscreen home screen with a fixed bottom toolbar
+- Toolbar shortcuts: Files, Network, Wallpaper, Home, Power and Exit
+- Toolbar layout is locked: it cannot be dragged, rearranged or removed
+- Four built-in wallpaper styles; choose one from the Wallpaper toolbar item
+- Wallpaper selection is saved for the next login
+- Raspberry Pi OS remains underneath for its Linux kernel, drivers and network support
+- Power/Exit returns to the normal Raspberry Pi OS desktop; it does not shut the Pi down
 
-This project uses Raspberry Pi OS as its operating-system base. KEYRINOS X is the custom desktop shell and game environment that runs on top of it; it is not a separate Linux distribution.
+## Games and controls
 
-## Hardware target
-
-- Raspberry Pi 1 Model B+ (ARMv6, 512 MB RAM)
-- ESP32 DevKit V1 controller over USB serial
-- Existing joystick, A/B/START/SELECT buttons and SSD1306 OLED
-
-The desktop reads ESP32 serial lines in this format at 115200 baud:
+- Snake, Pong and Star Dodge
+- Keyboard, mouse and ESP32 USB controller input
+- ESP32 serial protocol at 115200 baud:
 
 ```text
 x,y,joy,a,b,start,select
 ```
 
-## Controls
-
 | Input | Desktop | Games |
 |---|---|---|
-| Arrow keys / WASD | Move selection | Move player |
+| Arrow keys / WASD | Navigate | Move player |
 | Enter / Space | Open selected item | Game action |
-| Mouse click | Open cards and games | Aim/move where supported |
+| Mouse click | Select cards and wallpaper | Aim/move where supported |
 | Mouse movement | Hover over cards | Pong and Star Dodge movement |
-| Joystick X/Y | Navigate menus | Move player |
+| Joystick X/Y | Navigate | Move player |
 | ESP32 A / joystick press | Select / open | Game-specific |
-| ESP32 B | Back | Return to game library |
+| ESP32 B | Back | Return to library |
 | ESP32 START | Home | Pause/resume |
 | ESP32 SELECT | Open game library | Restart |
-| Escape / Backspace | Back | Return to game library |
+| Escape / Backspace | Back | Return to library |
 
 ## Install on Raspberry Pi OS
 
-Use a 32-bit Raspberry Pi OS release that supports the Pi 1 Model B+ (ARMv6). On the Pi, clone this branch and run:
+Use a 32-bit Raspberry Pi OS release that supports the Pi 1 Model B+ (ARMv6). On the Pi:
 
 ```bash
 git clone --branch keyrinos-pios-desktop https://github.com/4059-krish/chatgpt.git
@@ -51,23 +46,31 @@ chmod +x scripts/install_desktop.sh
 ./scripts/install_desktop.sh
 ```
 
-Sign out and sign back in, or restart, to start the KEYRINOS X desktop automatically. To test it manually:
+Sign out and sign back in. KEYRINOS X starts automatically after the normal desktop login. You can test it manually with:
 
 ```bash
 python3 keyrinos_desktop.py
 ```
 
-To run in a window for testing:
+To test in a window:
 
 ```bash
 python3 keyrinos_desktop.py --windowed
 ```
 
-The installer does not replace Raspberry Pi OS, change boot firmware, or erase the SD card. It adds an autostart entry for the current desktop user. Remove `~/.config/autostart/keyrinos-x.desktop` to disable automatic startup.
+To disable autostart and return to the normal Raspberry Pi OS interface:
 
-## Notes
+```bash
+./scripts/disable_desktop.sh
+```
 
-- The ESP32 must be connected over USB. The current controller code scans `/dev/ttyUSB*` and `/dev/ttyACM*`.
-- If the controller does not connect, check that the user belongs to the `dialout` group and sign in again.
-- The OLED firmware remains a separate ESP32 project; this desktop version does not yet configure OLED status messages.
-- This is the first desktop foundation. Test it on the actual Pi before treating all hardware behavior as verified.
+The installer does not erase the SD card, replace Raspberry Pi OS, modify boot firmware, or remove the normal desktop. KEYRINOS X runs fullscreen over it. If KEYRINOS X closes or crashes, the Raspberry Pi OS desktop remains underneath.
+
+## Hardware notes
+
+- Target: Raspberry Pi 1 Model B+ (ARMv6, 512 MB RAM)
+- Controller: ESP32 DevKit V1 over USB serial
+- Controller devices are detected at /dev/ttyUSB* or /dev/ttyACM*
+- If serial access fails, check that the desktop user belongs to the dialout group, then sign in again
+- The SSD1306 OLED firmware is still separate; this desktop version does not yet send OLED status messages
+- GitHub checks validate Python syntax and a headless startup only. Actual Pi hardware testing is still required
