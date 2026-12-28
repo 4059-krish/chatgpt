@@ -1,0 +1,74 @@
+#!/bin/sh
+# Simple first-boot network settings for KEYRINOS X.
+set -eu
+
+WPA_CONF=/etc/wpa_supplicant/wpa_supplicant.conf
+
+show_status() {
+  echo
+  echo "=== KEYRINOS X network status ==="
+  ifconfig eth0 2>/dev/null || echo "Ethernet: not detected"
+  if command -v iw >/dev/null 2>&1; then
+    iw dev 2>/dev/null || true
+  fi
+  echo
+}
+
+configure_wifi() {
+  if ! command -v wpa_passphrase >/dev/null 2>&1; then
+    echo "Wi-Fi setup utility is not installed in this image."
+    return 1
+  fi
+
+  printf "Wi-Fi network name (SSID): "
+  IFS= read -r ssid
+  [ -n "$ssid" ] || { echo "SSID cannot be empty."; return 1; }
+
+  printf "Wi-Fi password: "
+  stty -echo
+  IFS= read -r password
+  stty echo
+  echo
+  [ -n "$password" ] || { echo "Password cannot be empty."; return 1; }
+
+  umask 077
+  mkdir -p /etc/wpa_supplicant
+  {
+    echo "ctrl_interface=/var/run/wpa_supplicant"
+    echo "update_config=1"
+    echo "country=IN"
+    wpa_passphrase "$ssid" "$password" | sed '/^[[:space:]]*#psk=/d'
+  } > "$WPA_CONF"
+  unset password
+
+  ifconfig wlan0 up 2>/dev/null || true
+  wpa_supplicant -B -i wlan0 -c "$WPA_CONF"
+  udhcpc -b -i wlan0 -p /run/udhcpc.wlan0.pid \
+    -s /usr/share/udhcpc/default.script >/dev/null 2>&1 || true
+  echo "Wi-Fi settings saved. If the adapter driver is supported, it will connect."
+}
+
+if [ "$(id -u)" -ne 0 ]; then
+  echo "Run this tool as root: keyrinos-network"
+  exit 1
+fi
+
+while :; do
+  echo
+  echo "================================"
+  echo "       KEYRINOS X NETWORK"
+  echo "================================"
+  echo "1) Show network status"
+  echo "2) Connect to Wi-Fi"
+  echo "3) Restart Ethernet DHCP"
+  echo "4) Return"
+  printf "Select: "
+  IFS= read -r choice
+  case "$choice" in
+    1) show_status ;;
+    2) configure_wifi ;;
+    3) /etc/init.d/S41keyrinos-network restart; echo "Ethernet DHCP restarted." ;;
+    4) exit 0 ;;
+    *) echo "Choose 1, 2, 3, or 4." ;;
+  esac
+done
