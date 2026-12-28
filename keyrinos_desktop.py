@@ -256,9 +256,6 @@ class KeyrinosDesktop:
                     self.save_wallpaper()
                     self.notify("Wallpaper saved")
                     return
-        if self.page == "settings" and 145 <= y <= 245:
-            self.change_wallpaper()
-            return
         if self.page == "home":
             for i, rect in enumerate(self.home_cards()):
                 if rect.collidepoint(x, y):
@@ -386,7 +383,7 @@ class KeyrinosDesktop:
             ("Keyboard", "Arrow keys / WASD / Enter / Escape"),
             ("Mouse", "Click to select; move mouse for supported game controls"),
             ("Display", str(self.width) + " x " + str(self.height)),
-            ("Wallpaper", "Change: press W / LEFT / RIGHT or click this row"),
+            ("Wallpaper", "Use the Wallpaper button in the fixed toolbar"),
             ("Toolbar", "FIXED - cannot be moved or customized"),
         ]
         for i, (label, value) in enumerate(rows):
@@ -412,10 +409,13 @@ class KeyrinosDesktop:
 
     def draw_power(self):
         self.header("POWER")
-        text(self.canvas, "Power options", 36, (WIDTH // 2, 150), WHITE, True)
-        text(self.canvas, "For now, use the Raspberry Pi OS menu to shut down safely.",
-             20, (WIDTH // 2, 210), MUTED, True)
-        text(self.canvas, "Press ENTER or B to return", 18, (WIDTH // 2, 270), CYAN, True)
+        text(self.canvas, "Return to Raspberry Pi OS?", 36, (WIDTH // 2, 150), WHITE, True)
+        text(self.canvas, "ENTER / A: exit KEYRINOS X and show the normal desktop.",
+             19, (WIDTH // 2, 210), CYAN, True)
+        text(self.canvas, "ESC / B: cancel and stay in KEYRINOS X.", 18,
+             (WIDTH // 2, 250), MUTED, True)
+        text(self.canvas, "Use Raspberry Pi OS to shut down safely.", 18,
+             (WIDTH // 2, 290), YELLOW, True)
 
     def draw(self):
         if self.page == "home":
