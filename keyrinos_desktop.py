@@ -4,6 +4,7 @@ import glob
 import math
 import os
 import random
+import shutil
 import subprocess
 import sys
 import time
@@ -113,6 +114,8 @@ class KeyrinosDesktop:
         self.last_move = 0
         self.toast = ""
         self.toast_until = 0
+        self.wallpaper_index = 0
+        self.wallpapers = [(BG, (18, 38, 73)), ((5, 18, 25), (10, 70, 78)), ((18, 10, 35), (65, 30, 91))]
         self.games = [
             ("SNAKE", "Guide the snake and collect stars", GREEN),
             ("PONG", "Classic paddle versus computer", CYAN),
@@ -148,6 +151,9 @@ class KeyrinosDesktop:
                     self.move_selection(-1)
                 elif event.key in (pygame.K_RIGHT, pygame.K_DOWN):
                     self.move_selection(1)
+                elif self.page == "settings" and event.key in (pygame.K_w, pygame.K_RIGHT, pygame.K_LEFT):
+                    self.wallpaper_index = (self.wallpaper_index + 1) % len(self.wallpapers)
+                    self.notify("Wallpaper changed")
                 elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
                     self.activate()
                 elif self.page == "game" and self.game:
@@ -197,6 +203,8 @@ class KeyrinosDesktop:
         elif self.page == "settings":
             self.page = "home"
         elif self.page == "power":
+            self.running = False
+        elif self.page == "network":
             self.page = "home"
 
     def start_game(self, index):
@@ -207,6 +215,19 @@ class KeyrinosDesktop:
         x, y = pos
         x = int(x * WIDTH / self.width)
         y = int(y * HEIGHT / self.height)
+        if self.page != "game":
+            for i, rect in enumerate(self.dock_buttons()):
+                if rect.collidepoint(x, y):
+                    actions = [self.open_files, self.open_network,
+                               lambda: setattr(self, "page", "home"),
+                               lambda: setattr(self, "page", "power"),
+                               lambda: setattr(self, "running", False)]
+                    actions[i]()
+                    return
+        if self.page == "settings" and 145 <= y <= 245:
+            self.wallpaper_index = (self.wallpaper_index + 1) % len(self.wallpapers)
+            self.notify("Wallpaper changed")
+            return
         if self.page == "home":
             for i, rect in enumerate(self.home_cards()):
                 if rect.collidepoint(x, y):
@@ -225,6 +246,50 @@ class KeyrinosDesktop:
         elif self.page in ("settings", "power"):
             self.page = "home"
 
+    def dock_buttons(self):
+        return [pygame.Rect(35 + i * 148, 420, 136, 44) for i in range(5)]
+
+    def open_files(self):
+        for command in (("pcmanfm",), ("thunar",), ("xdg-open", os.path.expanduser("~"))):
+            if shutil.which(command[0]):
+                try:
+                    subprocess.Popen(list(command), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    self.notify("Opening Files")
+                except OSError:
+                    self.notify("Could not open Files")
+                return
+        self.notify("No file manager found")
+
+    def open_network(self):
+        for command in (("nm-connection-editor",), ("connman-gtk",), ("wpa_gui",)):
+            if shutil.which(command[0]):
+                try:
+                    subprocess.Popen(list(command), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    self.notify("Opening Network settings")
+                except OSError:
+                    self.notify("Could not open Network settings")
+                return
+        self.page = "network"
+
+    def draw_wallpaper(self):
+        base, accent = self.wallpapers[self.wallpaper_index]
+        self.canvas.fill(base)
+        for y in range(84, 410, 32):
+            pygame.draw.line(self.canvas, accent, (0, y), (WIDTH, y), 1)
+        for x in range(18, WIDTH, 40):
+            pygame.draw.line(self.canvas, accent, (x, 78), (x, 410), 1)
+        for i in range(30):
+            x, y = (i * 137 + 19) % WIDTH, (i * 71 + 91) % 325 + 80
+            self.canvas.set_at((x, y), accent)
+
+    def draw_dock(self):
+        labels = ["FILES", "NETWORK", "HOME", "POWER", "EXIT"]
+        pygame.draw.rect(self.canvas, (10, 17, 32), (22, 414, 756, 54), border_radius=13)
+        for label, rect in zip(labels, self.dock_buttons()):
+            pygame.draw.rect(self.canvas, PANEL_HI, rect, border_radius=9)
+            pygame.draw.rect(self.canvas, (48, 78, 111), rect, 1, border_radius=9)
+            text(self.canvas, label, 16, rect.center, CYAN if label == "HOME" else WHITE, True)
+
     def mouse_move(self, pos):
         if self.page == "home":
             x, y = pos
@@ -238,7 +303,7 @@ class KeyrinosDesktop:
             self.game.mouse_move(int(x * WIDTH / self.width), int(y * HEIGHT / self.height))
 
     def header(self, subtitle):
-        self.canvas.fill(BG)
+        self.draw_wallpaper()
         pygame.draw.rect(self.canvas, (11, 19, 37), (0, 0, WIDTH, 76))
         text(self.canvas, "KEYRINOS", 34, (28, 18), CYAN)
         text(self.canvas, "X", 34, (178, 18), WHITE)
@@ -290,12 +355,14 @@ class KeyrinosDesktop:
             ("Keyboard", "Arrow keys / WASD / Enter / Escape"),
             ("Mouse", "Click to select; move mouse for supported game controls"),
             ("Display", str(self.width) + " x " + str(self.height)),
+            ("Wallpaper", "Change: press W / LEFT / RIGHT or click this row"),
+            ("Toolbar", "FIXED - cannot be moved or customized"),
         ]
         for i, (label, value) in enumerate(rows):
             y = 158 + i * 42
             text(self.canvas, label, 18, (48, y), MUTED)
             text(self.canvas, value, 18, (230, y), WHITE)
-        text(self.canvas, "Press ENTER, A or B to return", 18, (WIDTH // 2, 435), CYAN, True)
+        text(self.canvas, "Wallpaper can change; toolbar layout stays locked.", 17, (WIDTH // 2, 400), CYAN, True)
 
     def draw_power(self):
         self.header("POWER")
@@ -313,8 +380,15 @@ class KeyrinosDesktop:
             self.draw_settings()
         elif self.page == "power":
             self.draw_power()
+        elif self.page == "network":
+            self.header("NETWORK")
+            text(self.canvas, "NETWORK SETTINGS", 30, (WIDTH // 2, 150), CYAN, True)
+            text(self.canvas, "Use the Network icon in Raspberry Pi OS", 20, (WIDTH // 2, 215), WHITE, True)
+            text(self.canvas, "if a network settings app is not installed.", 18, (WIDTH // 2, 250), MUTED, True)
         elif self.page == "game" and self.game:
             self.game.draw(self.canvas)
+        if self.page != "game":
+            self.draw_dock()
         if self.toast and time.monotonic() < self.toast_until:
             pygame.draw.rect(self.canvas, PANEL_HI, (190, 370, 420, 42), border_radius=9)
             text(self.canvas, self.toast, 18, (400, 391), WHITE, True)
