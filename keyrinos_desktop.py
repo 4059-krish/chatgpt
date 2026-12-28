@@ -383,14 +383,13 @@ class KeyrinosDesktop:
             ("Keyboard", "Arrow keys / WASD / Enter / Escape"),
             ("Mouse", "Click to select; move mouse for supported game controls"),
             ("Display", str(self.width) + " x " + str(self.height)),
-            ("Wallpaper", "Use the Wallpaper button in the fixed toolbar"),
-            ("Toolbar", "FIXED - cannot be moved or customized"),
         ]
         for i, (label, value) in enumerate(rows):
-            y = 158 + i * 42
+            y = 145 + i * 39
             text(self.canvas, label, 18, (48, y), MUTED)
             text(self.canvas, value, 18, (230, y), WHITE)
-        text(self.canvas, "Wallpaper can change; toolbar layout stays locked.", 17, (WIDTH // 2, 400), CYAN, True)
+        text(self.canvas, "Wallpaper: change it from the fixed toolbar.", 17, (WIDTH // 2, 390), CYAN, True)
+        text(self.canvas, "Toolbar: locked in place; cannot be rearranged.", 17, (WIDTH // 2, 410), GREEN, True)
 
     def draw_wallpaper_page(self):
         self.header("WALLPAPER")
