@@ -1,0 +1,53 @@
+name: Build KEYRINOS X OS
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - keyrinos-os-foundation
+    paths:
+      - "os/**"
+      - ".github/workflows/build-keyrinos-os.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Raspberry Pi 1 ARMv6 image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Checkout KEYRINOS X sources
+        uses: actions/checkout@v4
+
+      - name: Install Buildroot host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git cpio unzip rsync bc file wget             python3 perl make gcc g++ patch gzip bzip2 xz-utils             libncurses-dev libssl-dev
+
+      - name: Download Buildroot 2026.11
+        run: |
+          wget -q https://buildroot.org/downloads/buildroot-2026.11.tar.xz
+          tar -xf buildroot-2026.11.tar.xz
+
+      - name: Apply KEYRINOS X board configuration
+        run: |
+          cp os/configs/keyrinos_x_defconfig buildroot-2026.11/configs/keyrinos_x_defconfig
+          mkdir -p buildroot-2026.11/board/keyrinos-x
+          cp -a os/board/keyrinos-x/. buildroot-2026.11/board/keyrinos-x/
+          chmod +x buildroot-2026.11/board/keyrinos-x/post-build.sh
+
+      - name: Configure and build
+        run: |
+          cd buildroot-2026.11
+          make keyrinos_x_defconfig
+          make -j2
+
+      - name: Upload SD-card image
+        uses: actions/upload-artifact@v4
+        with:
+          name: keyrinos-x-rpi1-armv6
+          path: buildroot-2026.11/output/images/sdcard.img
+          if-no-files-found: error
+          retention-days: 14
