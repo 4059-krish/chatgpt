@@ -1,0 +1,31 @@
+#!/bin/sh
+#
+# KEYRINOS X network startup. Network is optional and must never hold up boot.
+#
+case "$1" in
+  start)
+    if command -v ifconfig >/dev/null 2>&1; then
+      ifconfig eth0 up 2>/dev/null || true
+    fi
+    if command -v udhcpc >/dev/null 2>&1; then
+      # -b backgrounds after the initial attempts if no DHCP server is present.
+      udhcpc -b -i eth0 -p /run/udhcpc.eth0.pid \
+        -s /usr/share/udhcpc/default.script >/dev/null 2>&1 || true
+    fi
+    ;;
+  stop)
+    if [ -f /run/udhcpc.eth0.pid ]; then
+      kill "$(cat /run/udhcpc.eth0.pid)" 2>/dev/null || true
+      rm -f /run/udhcpc.eth0.pid
+    fi
+    ;;
+  restart)
+    "$0" stop
+    "$0" start
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|restart}"
+    exit 1
+    ;;
+esac
+exit 0
