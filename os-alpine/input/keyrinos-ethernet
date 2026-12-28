@@ -1,0 +1,15 @@
+#!/sbin/openrc-run
+
+description="KEYRINOS X asynchronous Ethernet DHCP"
+
+depend() {
+  after local
+}
+
+start() {
+  ebegin "Starting Ethernet in background"
+  /sbin/ifconfig eth0 up >/dev/null 2>&1 || true
+  /sbin/udhcpc -b -i eth0 -p /run/udhcpc.eth0.pid \
+    -s /usr/share/udhcpc/default.script >/dev/null 2>&1 || true
+  eend 0
+}
