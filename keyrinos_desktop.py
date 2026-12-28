@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """KEYRINOS X desktop shell and lightweight games for Raspberry Pi OS."""
 import glob
+import json
 import math
 import os
 import random
@@ -114,8 +115,8 @@ class KeyrinosDesktop:
         self.last_move = 0
         self.toast = ""
         self.toast_until = 0
-        self.wallpaper_index = 0
-        self.wallpapers = [(BG, (18, 38, 73)), ((5, 18, 25), (10, 70, 78)), ((18, 10, 35), (65, 30, 91))]
+        self.wallpaper_index = self.load_wallpaper()
+        self.wallpapers = [(BG, (18, 38, 73)), ((5, 18, 25), (10, 70, 78)), ((18, 10, 35), (65, 30, 91)), ((28, 18, 10), (117, 75, 37))]
         self.games = [
             ("SNAKE", "Guide the snake and collect stars", GREEN),
             ("PONG", "Classic paddle versus computer", CYAN),
@@ -125,6 +126,26 @@ class KeyrinosDesktop:
     def notify(self, message):
         self.toast = message
         self.toast_until = time.monotonic() + 2.5
+
+    def load_wallpaper(self):
+        path = os.path.join(os.path.expanduser("~"), ".config", "keyrinos-x", "wallpaper.txt")
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                value = int(handle.read().strip())
+            return value if 0 <= value < 4 else 0
+        except (OSError, ValueError):
+            return 0
+
+    def save_wallpaper(self):
+        path = os.path.join(os.path.expanduser("~"), ".config", "keyrinos-x")
+        os.makedirs(path, exist_ok=True)
+        with open(os.path.join(path, "wallpaper.txt"), "w", encoding="utf-8") as handle:
+            handle.write(str(self.wallpaper_index))
+
+    def change_wallpaper(self, step=1):
+        self.wallpaper_index = (self.wallpaper_index + step) % len(self.wallpapers)
+        self.save_wallpaper()
+        self.notify("Wallpaper saved")
 
     def home_cards(self):
         return [
@@ -147,13 +168,14 @@ class KeyrinosDesktop:
                         self.game = None
                     else:
                         self.page = "home"
+                elif self.page == "settings" and event.key in (pygame.K_w, pygame.K_RIGHT, pygame.K_LEFT):
+                    self.change_wallpaper(-1 if event.key == pygame.K_LEFT else 1)
+                elif self.page == "wallpaper" and event.key in (pygame.K_LEFT, pygame.K_RIGHT):
+                    self.change_wallpaper(-1 if event.key == pygame.K_LEFT else 1)
                 elif event.key in (pygame.K_LEFT, pygame.K_UP):
                     self.move_selection(-1)
                 elif event.key in (pygame.K_RIGHT, pygame.K_DOWN):
                     self.move_selection(1)
-                elif self.page == "settings" and event.key in (pygame.K_w, pygame.K_RIGHT, pygame.K_LEFT):
-                    self.wallpaper_index = (self.wallpaper_index + 1) % len(self.wallpapers)
-                    self.notify("Wallpaper changed")
                 elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
                     self.activate()
                 elif self.page == "game" and self.game:
@@ -206,6 +228,8 @@ class KeyrinosDesktop:
             self.running = False
         elif self.page == "network":
             self.page = "home"
+        elif self.page == "wallpaper":
+            self.page = "home"
 
     def start_game(self, index):
         self.game = [SnakeGame(), PongGame(), StarDodgeGame()][index]
@@ -219,14 +243,21 @@ class KeyrinosDesktop:
             for i, rect in enumerate(self.dock_buttons()):
                 if rect.collidepoint(x, y):
                     actions = [self.open_files, self.open_network,
+                               lambda: setattr(self, "page", "wallpaper"),
                                lambda: setattr(self, "page", "home"),
                                lambda: setattr(self, "page", "power"),
                                lambda: setattr(self, "running", False)]
                     actions[i]()
                     return
+        if self.page == "wallpaper":
+            for i in range(len(self.wallpapers)):
+                if pygame.Rect(34 + i * 188, 165, 172, 118).collidepoint(x, y):
+                    self.wallpaper_index = i
+                    self.save_wallpaper()
+                    self.notify("Wallpaper saved")
+                    return
         if self.page == "settings" and 145 <= y <= 245:
-            self.wallpaper_index = (self.wallpaper_index + 1) % len(self.wallpapers)
-            self.notify("Wallpaper changed")
+            self.change_wallpaper()
             return
         if self.page == "home":
             for i, rect in enumerate(self.home_cards()):
@@ -247,7 +278,7 @@ class KeyrinosDesktop:
             self.page = "home"
 
     def dock_buttons(self):
-        return [pygame.Rect(35 + i * 148, 420, 136, 44) for i in range(5)]
+        return [pygame.Rect(25 + i * 126, 420, 116, 42) for i in range(6)]
 
     def open_files(self):
         for command in (("pcmanfm",), ("thunar",), ("xdg-open", os.path.expanduser("~"))):
@@ -283,7 +314,7 @@ class KeyrinosDesktop:
             self.canvas.set_at((x, y), accent)
 
     def draw_dock(self):
-        labels = ["FILES", "NETWORK", "HOME", "POWER", "EXIT"]
+        labels = ["FILES", "NETWORK", "WALLPAPER", "HOME", "POWER", "EXIT"]
         pygame.draw.rect(self.canvas, (10, 17, 32), (22, 414, 756, 54), border_radius=13)
         for label, rect in zip(labels, self.dock_buttons()):
             pygame.draw.rect(self.canvas, PANEL_HI, rect, border_radius=9)
@@ -364,6 +395,21 @@ class KeyrinosDesktop:
             text(self.canvas, value, 18, (230, y), WHITE)
         text(self.canvas, "Wallpaper can change; toolbar layout stays locked.", 17, (WIDTH // 2, 400), CYAN, True)
 
+    def draw_wallpaper_page(self):
+        self.header("WALLPAPER")
+        text(self.canvas, "CHOOSE YOUR DESKTOP WALLPAPER", 28, (WIDTH // 2, 112), CYAN, True)
+        names = ["Deep Space", "Ocean Grid", "Purple Nebula", "Amber Horizon"]
+        for i, (base, accent) in enumerate(self.wallpapers):
+            rect = pygame.Rect(34 + i * 188, 165, 172, 118)
+            pygame.draw.rect(self.canvas, base, rect, border_radius=12)
+            for y in range(rect.y + 20, rect.bottom, 22):
+                pygame.draw.line(self.canvas, accent, (rect.x + 8, y), (rect.right - 8, y), 1)
+            pygame.draw.rect(self.canvas, CYAN if i == self.wallpaper_index else (66, 82, 110),
+                             rect, 3 if i == self.wallpaper_index else 1, border_radius=12)
+            text(self.canvas, names[i], 17, (rect.centerx, rect.bottom + 20), WHITE, True)
+        text(self.canvas, "Click a wallpaper or use LEFT / RIGHT; changes save automatically.",
+             17, (WIDTH // 2, 330), MUTED, True)
+
     def draw_power(self):
         self.header("POWER")
         text(self.canvas, "Power options", 36, (WIDTH // 2, 150), WHITE, True)
@@ -380,6 +426,8 @@ class KeyrinosDesktop:
             self.draw_settings()
         elif self.page == "power":
             self.draw_power()
+        elif self.page == "wallpaper":
+            self.draw_wallpaper_page()
         elif self.page == "network":
             self.header("NETWORK")
             text(self.canvas, "NETWORK SETTINGS", 30, (WIDTH // 2, 150), CYAN, True)
