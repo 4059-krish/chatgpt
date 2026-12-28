@@ -1,0 +1,52 @@
+name: Build KEYRINOS X (Alpine)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - keyrinos-alpine
+    paths:
+      - "os-alpine/**"
+      - ".github/workflows/build-keyrinos-alpine.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Raspberry Pi 1 ARMv6 image with Alpine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout KEYRINOS X
+        uses: actions/checkout@v4
+
+      - name: Build Alpine-based SD card image
+        run: |
+          mkdir -p output
+          docker run --rm --privileged \
+            -v "$GITHUB_WORKSPACE/os-alpine/input:/input:ro" \
+            -v "$GITHUB_WORKSPACE/output:/output" \
+            -e ARCH=armhf \
+            -e ALPINE_BRANCH=v3.25 \
+            -e DEFAULT_HOSTNAME=keyrinos-x \
+            -e DEFAULT_DROPBEAR_ENABLED=false \
+            -e DEFAULT_ROOT_PASSWORD=alpine \
+            -e DEFAULT_SERVICES="hostname local modules ntpd syslog" \
+            ghcr.io/raspi-alpine/builder:latest
+
+      - name: Compress image for download
+        run: |
+          test -s output/sdcard.img
+          gzip -1 output/sdcard.img
+          sha256sum output/sdcard.img.gz > output/sdcard.img.gz.sha256
+
+      - name: Upload KEYRINOS X image
+        uses: actions/upload-artifact@v4
+        with:
+          name: keyrinos-x-alpine-rpi1-armv6
+          path: |
+            output/sdcard.img.gz
+            output/sdcard.img.gz.sha256
+          if-no-files-found: error
+          retention-days: 14
