@@ -3,6 +3,11 @@ CONFIG_USB_HID=y
 CONFIG_HID_GENERIC=y
 CONFIG_INPUT_EVDEV=y
 
+# Raspberry Pi 1 Model B+ built-in LAN9512 USB Ethernet controller
+CONFIG_USB_USBNET=y
+CONFIG_USB_NET_SMSC95XX=y
+CONFIG_MII=y
+
 # Common USB-to-UART bridges used by ESP32 development boards
 CONFIG_USB_SERIAL=y
 CONFIG_USB_SERIAL_CP210X=m
@@ -10,7 +15,6 @@ CONFIG_USB_SERIAL_CH341=m
 CONFIG_USB_SERIAL_FTDI_SIO=m
 CONFIG_USB_SERIAL_PL2303=m
 
-# Wireless networking framework; the adapter-specific driver/firmware
-# will be selected once the exact USB Wi-Fi chipset is identified.
+# Wireless networking framework; adapter-specific driver/firmware is separate.
 CONFIG_CFG80211=m
 CONFIG_MAC80211=m
