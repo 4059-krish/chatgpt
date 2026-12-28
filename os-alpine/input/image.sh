@@ -1,5 +1,4 @@
 #!/bin/sh
-set -eu
 
 # Add the network tools needed for the first KEYRINOS X network-settings stage.
 chroot_exec apk add --no-cache wpa_supplicant iw wireless-tools
