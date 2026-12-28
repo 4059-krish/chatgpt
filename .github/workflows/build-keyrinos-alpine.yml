@@ -35,10 +35,11 @@ jobs:
             -e DEFAULT_SERVICES="hostname local modules ntpd syslog" \
             ghcr.io/raspi-alpine/builder:latest
 
-      - name: Compress image for download
+      - name: Verify and checksum image
         run: |
-          test -s output/sdcard.img
-          gzip -1 output/sdcard.img
+          # The Alpine builder already creates a gzip-compressed full SD image.
+          test -s output/sdcard.img.gz
+          gzip -t output/sdcard.img.gz
           sha256sum output/sdcard.img.gz > output/sdcard.img.gz.sha256
 
       - name: Upload KEYRINOS X image
