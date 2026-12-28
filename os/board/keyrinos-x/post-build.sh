@@ -13,17 +13,22 @@ EOF
 
 cat > "$TARGET_DIR/etc/motd" <<'EOF'
 Welcome to KEYRINOS X.
-Base OS milestone: bootable ARMv6 console system.
+Network is optional: the console boots offline.
+Run keyrinos-network to open network settings.
 EOF
 
 mkdir -p "$TARGET_DIR/etc/wpa_supplicant"
 cat > "$TARGET_DIR/etc/wpa_supplicant/wpa_supplicant.conf.example" <<'EOF'
-# Copy to wpa_supplicant.conf on the device and add your own network.
-# Do not commit Wi-Fi passwords to GitHub.
+# Wi-Fi credentials are entered on the device with keyrinos-network.
 ctrl_interface=/var/run/wpa_supplicant
 update_config=1
 country=IN
 EOF
-
-# Ensure the example is readable but does not contain credentials.
 chmod 0644 "$TARGET_DIR/etc/wpa_supplicant/wpa_supplicant.conf.example"
+
+# Install an asynchronous network service. No DHCP server is required at boot.
+mkdir -p "$TARGET_DIR/etc/init.d" "$TARGET_DIR/usr/bin"
+cp board/keyrinos-x/S41keyrinos-network "$TARGET_DIR/etc/init.d/S41keyrinos-network"
+cp board/keyrinos-x/keyrinos-network "$TARGET_DIR/usr/bin/keyrinos-network"
+chmod 0755 "$TARGET_DIR/etc/init.d/S41keyrinos-network"
+chmod 0755 "$TARGET_DIR/usr/bin/keyrinos-network"
