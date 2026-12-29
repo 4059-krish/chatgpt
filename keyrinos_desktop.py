@@ -160,12 +160,15 @@ class KeyrinosDesktop:
             if event.type == pygame.QUIT:
                 self.running = False
             elif event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE or event.key == pygame.K_BACKSPACE:
-                    if self.page == "home":
-                        self.notify("Use the Power menu to leave KEYRINOS X")
-                    elif self.page == "game":
+                if self.page == "game" and self.game:
+                    if event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
                         self.page = "games"
                         self.game = None
+                    else:
+                        self.game.key(event.key)
+                elif event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
+                    if self.page == "home":
+                        self.notify("Use the Power menu to leave KEYRINOS X")
                     else:
                         self.page = "home"
                 elif self.page == "settings" and event.key in (pygame.K_w, pygame.K_RIGHT, pygame.K_LEFT):
@@ -178,8 +181,6 @@ class KeyrinosDesktop:
                     self.move_selection(1)
                 elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
                     self.activate()
-                elif self.page == "game" and self.game:
-                    self.game.key(event.key)
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 self.mouse_click(event.pos)
             elif event.type == pygame.MOUSEMOTION:
