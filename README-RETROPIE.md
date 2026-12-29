@@ -37,6 +37,7 @@ Restart EmulationStation. Open **Ports > KEYRINOS X**.
 - Fixed bottom toolbar
 - Games: Snake, Pong, Star Dodge
 - Controller status display
+- Read-only Network page showing detected interfaces, IP addresses, and Wi-Fi SSID when the required system utilities are available; it never reads or displays Wi-Fi passwords
 - Files and Network shortcuts attempt to open available Linux applications; RetroPie may not include those desktop applications
 
 ## Wireless networking and display
