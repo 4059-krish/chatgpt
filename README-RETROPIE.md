@@ -39,6 +39,10 @@ Restart EmulationStation. Open **Ports > KEYRINOS X**.
 - Controller status display
 - Files and Network shortcuts attempt to open available Linux applications; RetroPie may not include those desktop applications
 
+## Planned feature: wireless display
+
+The goal is to stream the KEYRINOS X screen from the Raspberry Pi to a compatible wireless TV or display over the local network. This is **not implemented yet**. We must test lightweight options on the Pi 1 B+ before choosing a method; Miracast compatibility and smooth performance are not guaranteed. A stable wired HDMI display remains the primary supported display.
+
 ## Remove
 
 ```bash
