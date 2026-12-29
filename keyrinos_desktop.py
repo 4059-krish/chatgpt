@@ -115,6 +115,9 @@ class KeyrinosDesktop:
         self.last_move = 0
         self.toast = ""
         self.toast_until = 0
+        # Cache network details: subprocess calls are too expensive at 30 FPS on Pi 1.
+        self.network_cache = ([], "Not available", "Not connected / tool unavailable")
+        self.network_refresh_at = 0
         self.wallpaper_index = self.load_wallpaper()
         self.wallpapers = [(BG, (18, 38, 73)), ((5, 18, 25), (10, 70, 78)), ((18, 10, 35), (65, 30, 91)), ((28, 18, 10), (117, 75, 37))]
         self.games = [
@@ -301,7 +304,11 @@ class KeyrinosDesktop:
         self.page = "network"
 
     def network_status(self):
-        """Return read-only network details; never requests or displays Wi-Fi passwords."""
+        """Return cached, read-only network details; never reads Wi-Fi passwords."""
+        now = time.monotonic()
+        if now < self.network_refresh_at:
+            return self.network_cache
+
         interfaces = []
         try:
             interfaces = [name for name in os.listdir("/sys/class/net") if name != "lo"]
@@ -328,7 +335,9 @@ class KeyrinosDesktop:
         except (OSError, subprocess.TimeoutExpired):
             pass
 
-        return interfaces, addresses, ssid
+        self.network_cache = (interfaces, addresses, ssid)
+        self.network_refresh_at = now + 5
+        return self.network_cache
 
     def draw_wallpaper(self):
         base, accent = self.wallpapers[self.wallpaper_index]
