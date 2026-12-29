@@ -300,6 +300,36 @@ class KeyrinosDesktop:
                 return
         self.page = "network"
 
+    def network_status(self):
+        """Return read-only network details; never requests or displays Wi-Fi passwords."""
+        interfaces = []
+        try:
+            interfaces = [name for name in os.listdir("/sys/class/net") if name != "lo"]
+        except OSError:
+            pass
+
+        addresses = "Not available"
+        try:
+            result = subprocess.run(
+                ["hostname", "-I"], capture_output=True, text=True, timeout=2, check=False
+            )
+            if result.returncode == 0 and result.stdout.strip():
+                addresses = result.stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+
+        ssid = "Not connected / tool unavailable"
+        try:
+            result = subprocess.run(
+                ["iwgetid", "-r"], capture_output=True, text=True, timeout=2, check=False
+            )
+            if result.returncode == 0 and result.stdout.strip():
+                ssid = result.stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+
+        return interfaces, addresses, ssid
+
     def draw_wallpaper(self):
         base, accent = self.wallpapers[self.wallpaper_index]
         self.canvas.fill(base)
@@ -430,9 +460,19 @@ class KeyrinosDesktop:
             self.draw_wallpaper_page()
         elif self.page == "network":
             self.header("NETWORK")
-            text(self.canvas, "NETWORK SETTINGS", 30, (WIDTH // 2, 150), CYAN, True)
-            text(self.canvas, "Use the Network icon in Raspberry Pi OS", 20, (WIDTH // 2, 215), WHITE, True)
-            text(self.canvas, "if a network settings app is not installed.", 18, (WIDTH // 2, 250), MUTED, True)
+            interfaces, addresses, ssid = self.network_status()
+            text(self.canvas, "NETWORK STATUS", 30, (42, 108), CYAN)
+            text(self.canvas, "Detected interfaces", 19, (48, 164), MUTED)
+            text(self.canvas, ", ".join(interfaces) if interfaces else "No network interface detected",
+                 20, (280, 164), WHITE)
+            text(self.canvas, "IP address", 19, (48, 212), MUTED)
+            text(self.canvas, addresses, 19, (280, 212), WHITE)
+            text(self.canvas, "Wi-Fi network", 19, (48, 260), MUTED)
+            text(self.canvas, ssid, 19, (280, 260), WHITE)
+            text(self.canvas, "This page shows status only; configure Wi-Fi in RetroPie / the OS.",
+                 17, (WIDTH // 2, 342), MUTED, True)
+            text(self.canvas, "No Wi-Fi password is read or displayed.", 17,
+                 (WIDTH // 2, 370), GREEN, True)
         elif self.page == "game" and self.game:
             self.game.draw(self.canvas)
         if self.page != "game":
