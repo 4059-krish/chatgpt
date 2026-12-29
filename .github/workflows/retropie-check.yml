@@ -1,0 +1,20 @@
+name: KEYRINOS X RetroPie checks
+
+on:
+  push:
+    branches: [keyrinos-retropie]
+  pull_request:
+    branches: [keyrinos-retropie]
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Validate Python syntax
+        run: python3 -m py_compile keyrinos_desktop.py
+      - name: Validate installer shell syntax
+        run: |
+          bash -n scripts/install_retropie.sh
+          bash -n scripts/remove_retropie.sh
