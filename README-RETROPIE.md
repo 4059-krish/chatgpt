@@ -39,9 +39,17 @@ Restart EmulationStation. Open **Ports > KEYRINOS X**.
 - Controller status display
 - Files and Network shortcuts attempt to open available Linux applications; RetroPie may not include those desktop applications
 
-## Planned feature: wireless display
+## Wireless networking and display
 
-The goal is to stream the KEYRINOS X screen from the Raspberry Pi to a compatible wireless TV or display over the local network. This is **not implemented yet**. We must test lightweight options on the Pi 1 B+ before choosing a method; Miracast compatibility and smooth performance are not guaranteed. A stable wired HDMI display remains the primary supported display.
+### USB Wi-Fi dongle
+
+The Raspberry Pi 1 Model B+ has no built-in Wi-Fi, so wireless networking requires a USB Wi-Fi adapter. Adapter support is **hardware- and driver-dependent**: the chipset must have a Linux driver and firmware compatible with the kernel included in the installed RetroPie image. A USB plug shape or brand name alone does not establish compatibility.
+
+The adapter has not yet been validated because its exact model/chipset is not recorded. Before adding a driver or firmware package, identify it on the Pi with `lsusb`, then check `ip link` and `dmesg` for the device and driver messages. Do not assume every Realtek/MediaTek adapter works on this ARMv6 system. Ethernet remains the fallback for network access.
+
+### Wireless display
+
+The goal is to stream the KEYRINOS X screen from the Raspberry Pi to a compatible wireless TV or display over the local network. This is **not implemented yet**. The Wi-Fi dongle provides network connectivity; it does not itself provide screen casting. A separate streaming protocol and receiver compatibility are required. We must test lightweight options on the Pi 1 B+ before choosing a method; Miracast compatibility and smooth performance are not guaranteed. A stable wired HDMI display remains the primary supported display.
 
 ## Remove
 
