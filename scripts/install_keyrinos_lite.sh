@@ -18,8 +18,7 @@ sudo apt-get install -y --no-install-recommends \
 mkdir -p "$HOME/.config/keyrinos-x"
 cat > "$HOME/.xinitrc" <<EOF
 #!/bin/sh
-exec openbox -- \
-  & 
+openbox-session &
 exec $PYTHON_BIN "$PROJECT_DIR/keyrinos_desktop.py"
 EOF
 chmod 700 "$HOME/.xinitrc"
