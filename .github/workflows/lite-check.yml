@@ -1,0 +1,17 @@
+name: KEYRINOS Lite checks
+
+on:
+  push:
+    branches: [keyrinos-lite]
+  pull_request:
+    branches: [keyrinos-lite]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Python syntax
+        run: python3 -m py_compile keyrinos_desktop.py
+      - name: Check installer shell syntax
+        run: bash -n scripts/install_keyrinos_lite.sh
