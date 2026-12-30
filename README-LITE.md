@@ -11,7 +11,7 @@ This branch is the Raspberry Pi OS Lite direction for KEYRINOS X. It is separate
 
 ## OS image
 
-Use a **32-bit Raspberry Pi OS Legacy Lite image only if Raspberry Pi Imager lists it as compatible with Raspberry Pi 1**. Raspberry Pi 1 needs an ARMv6-compatible legacy image; do not choose a current 64-bit image. Confirm the exact model compatibility in Raspberry Pi Imager before writing the card.
+Select **Raspberry Pi 1 Model B+** in Raspberry Pi Imager first. Then choose **Raspberry Pi OS Lite (32-bit)** if Imager offers it for that model. If it does not, choose a **32-bit Legacy Lite** image that Imager explicitly lists for Raspberry Pi 1. Do not choose 64-bit. Raspberry Pi's documentation describes Lite as command-line-only and suitable for older models, and Imager filters its list by the selected model. Back up the SD card first because writing an OS erases it.
 
 ## Install
 
