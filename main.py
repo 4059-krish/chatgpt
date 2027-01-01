@@ -22,6 +22,7 @@ class Controller:
     """Reads x,y,joy,a,b,start,select,aux; accepts the original seven-field format too."""
     def __init__(self):
         self.port = None
+        self.buffer = b""
         self.values = [2048, 2048, 0, 0, 0, 0, 0, 0]
         self.previous = list(self.values)
         self.connect()
@@ -47,15 +48,18 @@ class Controller:
             return
         try:
             while self.port.in_waiting:
-                line = self.port.readline().decode("utf-8", "ignore").strip()
-                if not line:
+                self.buffer += self.port.read(self.port.in_waiting)
+            while b"\n" in self.buffer:
+                raw_line, self.buffer = self.buffer.split(b"\n", 1)
+                try:
+                    parts = [int(value) for value in raw_line.decode("ascii").strip().split(",")]
+                except (UnicodeDecodeError, ValueError):
                     continue
-                parts = [int(value) for value in line.split(",")]
                 if len(parts) == 7:
                     parts.append(0)
                 if len(parts) == 8:
                     self.values = parts
-        except (OSError, ValueError):
+        except OSError:
             try:
                 self.port.close()
             except Exception:
